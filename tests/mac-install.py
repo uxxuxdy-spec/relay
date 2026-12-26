@@ -22,10 +22,11 @@ with tempfile.TemporaryDirectory() as d:
     assert (root/'Resources/Relay.icns').stat().st_size>1000
     for exe in (main,node):
         assert os.access(exe,os.X_OK)
-        run('lipo','-verify_arch',machine,exe)
+        assert machine in subprocess.check_output(['lipo','-archs',exe],text=True).split()
     env=dict(os.environ,PATH='/usr/bin:/bin:/usr/sbin:/sbin')
     run(node,'--test','tests/delivery.test.cjs','tests/compress.test.cjs',env=env)
     result=subprocess.run([main,'--relay-smoke-test'],cwd=d,env=env,text=True,stdout=subprocess.PIPE,timeout=45,check=True)
     print(result.stdout)
     assert 'Relay desktop UI ready' in result.stdout
     print('Archive, copy, architecture, signature, embedded Node, native window and WKWebView OK:',machine)
+
