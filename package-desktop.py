@@ -4,7 +4,7 @@ mac=sys.platform=='darwin'
 arch=sys.argv[1]
 dist=Path('dist')
 dist.mkdir(exist_ok=True)
-base=dist/('Relay-'+arch)
+base=dist/('Relay-1.2.0-'+arch)
 base.mkdir(exist_ok=True)
 root=base/('Relay.app/Contents/Resources' if mac else 'Relay')
 root.mkdir(parents=True,exist_ok=True)
@@ -28,7 +28,7 @@ if mac:
     shutil.copy('Relay.icns',root)
     exe=root.parent/'MacOS/Relay'
     exe.parent.mkdir()
-    plist=dict(CFBundleName='Relay',CFBundleDisplayName='Relay',CFBundleIdentifier='com.uxxuxdyspec.relay',CFBundleExecutable='Relay',CFBundleIconFile='Relay',CFBundlePackageType='APPL',CFBundleVersion='111',CFBundleShortVersionString='1.1.1',LSMinimumSystemVersion='13.0',NSHighResolutionCapable=True)
+    plist=dict(CFBundleName='Relay',CFBundleDisplayName='Relay',CFBundleIdentifier='com.uxxuxdyspec.relay',CFBundleExecutable='Relay',CFBundleIconFile='Relay',CFBundlePackageType='APPL',CFBundleVersion='120',CFBundleShortVersionString='1.2.0',LSMinimumSystemVersion='13.0',NSHighResolutionCapable=True)
     (root.parent/'Info.plist').write_bytes(plistlib.dumps(plist))
     subprocess.run(['swiftc','-swift-version','5','-target',('arm64' if arm else 'x86_64')+'-apple-macos13.0','-O','Desktop.swift','-o',exe],check=True)
     subprocess.run(['codesign','--force','--sign','-',base/'Relay.app'],check=True)

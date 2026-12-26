@@ -49,14 +49,28 @@ $('#note').onclick=()=>{modal('Инструкция для ассистента'
 $('#attach').onclick=()=>$('#files').click()
 $('#files').onchange=e=>{const next=[...files,...e.target.files];e.target.value='';if(next.reduce((v,f)=>v+f.size,0)>24*1024*1024)return error(Error('Лимит вложений 24 МБ'));files=next;buttons()}
 $('#import').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';if(f.size>8000000)return error(Error('Экспорт до 8 МБ'));let exportText=await f.text();if(!exportText.trim())return error(Error('Файл пуст'));imp={exportText,filename:f.name,k:a.k};a.sel=null;render()}
-const source=()=>({from:a.sel,to:b.sel,...imp})
-$('#preview').onclick=async()=>{try{let {rows}=await api('preview',source());modal('Содержимое · '+rows.length+' сообщений','<div id="rows"></div>');let j=0;function more(){let html=rows.slice(j,j+30).map(([role,t])=>'<b>'+(role==='user'?'Пользователь':'Ассистент')+'</b><pre>'+esc(t)+'</pre>').join('');j+=30;$('#rows').insertAdjacentHTML('beforeend',html+(j<rows.length?'<button id="more">Показать ещё</button>':''));if($('#more'))$('#more').onclick=e=>{e.target.remove();more()}}more()}catch(e){error(e)}}
+let preview=null
+const mode=()=>$('#compression').value
+const source=()=>({from:a.sel,to:b.sel,mode:mode(),...imp})
+$('#compression').onchange=()=>{preview=null}
+function sizeText(stats){
+ const count=n=>n.toLocaleString('ru')
+ if(!stats.changed)return count(stats.before)+' символов · без сокращений'
+ const savings=Math.round(100*(stats.before-stats.after)/stats.before)
+ return count(stats.before)+' → '+count(stats.after)+' символов · −'+savings+'%'
+}
+$('#preview').onclick=async()=>{try{const params=source(),file=imp
+ const {rows,stats,digest}=await api('preview',params)
+ if(params.from!==a.sel||params.mode!==mode()||file!==imp)return
+ preview={from:params.from,file,mode:params.mode,digest}
+ modal('Предпросмотр переноса','<div class="summary"><b>'+sizeText(stats)+'</b><p>Сообщения · '+stats.selected+' из '+stats.original+'. '+(stats.changed?'Показаны отобранные фрагменты в исходном порядке.':'')+(stats.over?' Лимит превышен, чтобы сохранить запрос или цельный блок кода.':'')+'</p></div><div id="rows"></div>');let j=0;function more(){let html=rows.slice(j,j+30).map(([role,t])=>'<b>'+(role==='user'?'Пользователь':'Ассистент')+'</b><pre>'+esc(t)+'</pre>').join('');j+=30;$('#rows').insertAdjacentHTML('beforeend',html+(j<rows.length?'<button id="more">Показать ещё</button>':''));if($('#more'))$('#more').onclick=e=>{e.target.remove();more()}}more()}catch(e){error(e)}}
 const read=f=>new Promise((resolve,reject)=>{let r=new FileReader;r.onload=()=>resolve({name:f.name,data:r.result.split(',')[1]});r.onerror=reject;r.readAsDataURL(f)})
 $('#send').onclick=async()=>{
  if(busy)return
  busy=true;$('#transfer').inert=true;$('#refresh').disabled=true;$('#send').innerHTML=icon('loader-circle')+'Готовлю пакет…';$('#send i').classList.add('spin');buttons()
  try{
- let item=await api('send',{...source(),note,files:await Promise.all(files.map(read))});db.history.unshift(item);past()
+ const digest=preview?.from===a.sel&&preview?.file===imp&&preview?.mode===mode()?preview?.digest:undefined
+ let item=await api('send',{...source(),digest,note,files:await Promise.all(files.map(read))});db.history.unshift(item);past()
  watch()
  if(!item.error){files=[];note='';b.sel=null;render()}
  }catch(e){error(e)}finally{busy=false;$('#transfer').inert=false;$('#refresh').disabled=false;if(!pending(db.history[0]))$('#send').innerHTML='Перенести контекст'+icon('arrow-right');buttons()}
@@ -77,9 +91,9 @@ function watch(){
  try{db.history=await api('history');past();watch()}catch{$('#status').textContent='Нет связи с Relay. Нажмите «Обновить».'}
  },h.status==='sending'?750:2400)
 }
-function past(){$('#past').innerHTML=db.history.map(h=>'<div class="entry"><b>'+names[h.from]+' → '+names[h.to]+' · '+(labels[h.status]||(h.error?'Нет подтверждения':'Получен ответ'))+'</b><p>'+esc(h.title)+' · '+new Date(h.time).toLocaleString('ru')+' · '+h.count+' сообщ.</p><small>'+esc(h.dir)+'</small>'+((h.reply||typeof h.error==='string')?'<details><summary>Подробности</summary><pre>'+esc(h.reply||h.error)+'</pre></details>':'')+'</div>').join('')||'<div class="empty">Переносов пока нет</div>'}
+function past(){$('#past').innerHTML=db.history.map(h=>'<div class="entry"><b>'+names[h.from]+' → '+names[h.to]+' · '+(labels[h.status]||(h.error?'Нет подтверждения':'Получен ответ'))+'</b><p>'+esc(h.title)+' · '+new Date(h.time).toLocaleString('ru')+' · '+h.count+' сообщ.'+(h.stats?.changed?' · '+sizeText(h.stats):'')+'</p><small>'+esc(h.dir)+'</small>'+((h.reply||typeof h.error==='string')?'<details><summary>Подробности</summary><pre>'+esc(h.reply||h.error)+'</pre></details>':'')+'</div>').join('')||'<div class="empty">Переносов пока нет</div>'}
 function tab(t){$('#main').classList.toggle('on',!t);$('#journal').classList.toggle('on',t);$('#transfer').hidden=t;$('#past').hidden=!t;$('h1').textContent=t?'История переносов':'Перенос контекста';$('#subtitle').hidden=t}
 $('#main').onclick=()=>tab(false);$('#journal').onclick=()=>tab(true)
-$('#help').onclick=()=>modal('Как работает Relay','Выберите исходную переписку и чат назначения. Проверьте текст в предпросмотре. Файлы проекта прикрепляются вручную.<p>По кнопке переноса локальный CLI отправит инструкцию в выбранный чат. Модель может прочитать пакет и передать его содержимое своему провайдеру. Действуют тариф и лимиты аккаунта. Дождитесь окончания других задач в этом чате и переоткройте его после переноса.</p><p>Antigravity App доступен как источник через поисковый индекс. Для назначения импортируйте копию в CLI через /resume → Other. При неполном индексе используйте «Из файла».</p>'+Object.keys(names).map(k=>'<div class="entry"><b>'+names[k]+'</b><p>'+esc(db.bins[k]||'CLI не найден')+'</p></div>').join(''))
+$('#help').onclick=()=>modal('Как работает Relay','Выберите исходную переписку и чат назначения. Проверьте текст в предпросмотре. Файлы проекта прикрепляются вручную.<p>«Авто» сокращает длинные чаты до 16 000 символов, «Кратко» — до 6 000. Relay локально отбирает выдержки, отдавая приоритет запросам, решениям и ошибкам. Последний запрос сохраняется целиком. В экспорте из файла роли не распознаются. Проверьте результат или выберите «Целиком».</p><p>По кнопке переноса локальный CLI отправит инструкцию в выбранный чат. Модель может прочитать пакет и передать его содержимое своему провайдеру. Действуют тариф и лимиты аккаунта. Дождитесь окончания других задач в этом чате и переоткройте его после переноса.</p><p>Antigravity App доступен как источник через поисковый индекс. Для назначения импортируйте копию в CLI через /resume → Other. При неполном индексе используйте «Из файла».</p>'+Object.keys(names).map(k=>'<div class="entry"><b>'+names[k]+'</b><p>'+esc(db.bins[k]||'CLI не найден')+'</p></div>').join(''))
 $('#apps').onclick=()=>modal('Приложения на компьютере',Object.keys(names).map(k=>'<div class="entry"><div class="bar"><strong style="font-size:17px;letter-spacing:0">'+logo(k)+'</strong><b>'+db.list.filter(x=>x.k===k).length+' чатов</b></div><p>Приложение · '+esc(db.apps?.[k]||'не найдено')+'</p><p>CLI · '+esc(db.bins[k]||'не найден')+'</p></div>').join('')+'<p>Для отправки нужен CLI с выполненным входом. После установки нажмите «Обновить».</p>')
 render();refresh()

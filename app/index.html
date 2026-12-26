@@ -3,7 +3,7 @@
 <main class="wrap">
 <div class="top"><div><h1>Перенос контекста</h1><p id="subtitle">Выберите два чата, чтобы продолжить работу в другом ассистенте.</p></div><button id="refresh" class="border"><i data-i="refresh-cw"></i>Обновить</button></div>
 <section id="transfer"><div class="grid"><article id="from"></article><button id="swap" class="border" title="Поменять местами"><i data-i="arrow-right-left"></i></button><article id="to"></article></div>
-<div class="tools"><button id="attach"><i data-i="paperclip"></i>Прикрепить файлы</button><button id="note"><i data-i="settings-2"></i>Инструкция</button><button id="preview"><i data-i="eye"></i>Предпросмотр</button></div>
+<div class="tools"><button id="attach"><i data-i="paperclip"></i>Прикрепить файлы</button><button id="note"><i data-i="settings-2"></i>Инструкция</button><label class="compression">Сжатие<select id="compression" aria-label="Сжатие контекста"><option value="balanced">Авто · 16 тыс.</option><option value="compact">Кратко · 6 тыс.</option><option value="full">Целиком</option></select></label><button id="preview"><i data-i="eye"></i>Предпросмотр</button></div>
 <div id="chips"></div><footer><div><b id="route"></b><small>Пакет сохранится в .relay проекта. В чате появится новый ход.</small></div><button id="send">Перенести контекст<i data-i="arrow-right"></i></button></footer>
 </section><section id="past" hidden></section><div id="status" role="status"></div>
 </main><dialog><div class="bar"><h2></h2><button id="close" aria-label="Закрыть"><i data-i="x"></i></button></div><div id="content"></div></dialog>

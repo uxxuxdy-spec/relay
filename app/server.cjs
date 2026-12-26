@@ -47,13 +47,15 @@ const server=http.createServer(async(req,res)=>{
  }
  const s=q.exportText?{k:q.k,id:'export',title:q.filename}:state.list.find(x=>x.key===q.from),t=state.list.find(x=>x.key===q.to)
  if(!s)throw Error('Выберите источник')
- const rows=q.exportText?[['user',q.exportText]]:core.transcript(s)
- if(req.url==='/preview')return end({rows})
+ const raw=q.exportText?[['user',q.exportText]]:core.transcript(s)
+ const {rows,stats,digest}=require('./compress.cjs').prepare(raw,q.mode,!!q.exportText)
+ if(req.url==='/preview')return end({rows,stats,digest})
+ if(q.digest&&q.digest!==digest)throw Error('После предпросмотра история изменилась. Откройте предпросмотр ещё раз.')
  if(req.url!=='/send'||busy)throw Error('Дождитесь завершения переноса')
  busy=true
  try{
- const b=core.pack(s,t,rows,q.files,q.note.slice(0,2000))
- let item={time:Date.now(),from:s.k,to:t.k,title:t.title,dir:b.dir,count:rows.length}
+ const b=core.pack(s,t,rows,q.files,q.note.slice(0,2000),stats)
+ let item={time:Date.now(),from:s.k,to:t.k,title:t.title,dir:b.dir,count:rows.length,stats}
  item.status='sending'
  history=[item,...history].slice(0,40)
  const update=event=>{Object.assign(item,event);persist()}

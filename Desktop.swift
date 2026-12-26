@@ -7,6 +7,31 @@ final class Relay: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
     let output = Pipe()
     var window: NSWindow!
     var port: Int?
+    let smoke = CommandLine.arguments.contains("--relay-smoke-test")
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard smoke else { return }
+        verifyUI(webView, remaining: 60)
+    }
+    func verifyUI(_ view: WKWebView, remaining: Int) {
+        let script = """
+        document.querySelectorAll('.provider').length === 2 &&
+        document.querySelector('#compression')?.value === 'balanced' &&
+        document.querySelector('#apps').textContent.includes('/3') &&
+        !document.querySelector('dialog').open
+        """
+        view.evaluateJavaScript(script) { result, _ in
+            if result as? Bool == true {
+                print("Relay desktop UI ready")
+                NSApp.terminate(nil)
+            } else if remaining > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now()+0.25) {
+                    self.verifyUI(view, remaining: remaining-1)
+                }
+            } else {
+                NSApp.terminate(nil)
+            }
+        }
+    }
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
         let main = menu.addItem(withTitle: "Relay", action: nil, keyEquivalent: "")
@@ -42,7 +67,7 @@ final class Relay: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDe
             guard let url=URL(string:line),url.host=="127.0.0.1" else {throw CocoaError(.fileReadUnknown)}
             port=url.port
             view.load(URLRequest(url:url))
-        } catch { NSAlert(error:error).runModal(); NSApp.terminate(nil) }
+        } catch { if !smoke { NSAlert(error:error).runModal() }; NSApp.terminate(nil) }
     }
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let url=navigationAction.request.url

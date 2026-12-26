@@ -9,12 +9,16 @@ jobs:
       matrix:
         include:
           - {os: macos-15, arch: arm64}
-          - {os: macos-15, arch: x64}
+          - {os: macos-15-intel, arch: x64}
           - {os: windows-latest, arch: win}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: python3 package-desktop.py ${{ matrix.arch }}
+      - if: runner.os == 'macOS'
+        run: python3 tests/mac-install.py ${{ matrix.arch }}
+      - if: runner.os == 'Windows'
+        run: ./dist/node.exe --test tests/delivery.test.cjs tests/compress.test.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: relay-${{ matrix.arch }}
@@ -38,6 +42,6 @@ jobs:
           cp ../AI.md Relay-AI.md
           for zip in *.zip; do unzip -tq "$zip"; done
           sha256sum *.zip > SHA256SUMS.txt
-          gh release create v1.1.1 ./* --target "$GITHUB_SHA" --title "Relay Desktop 1.1.1" --notes "Отдельное окно Windows и macOS, поиск приложений, CLI и локальных чатов. Распакуйте архив целиком и запустите Relay.exe или Relay.app. Для переноса нужен настроенный CLI назначения. Сборки без сертификата издателя. [Инструкция](https://github.com/uxxuxdy-spec/relay#readme)."
+          gh release create v1.2.0 ./* --target "$GITHUB_SHA" --title "Relay Desktop 1.2.0" --notes "Локальное сжатие переписки, предпросмотр с точным размером и проверка изменений перед отправкой. На Mac распакуйте ZIP и перенесите Relay.app в «Программы». Сборки без сертификата издателя и нотариального заверения Apple. [Инструкция](https://github.com/uxxuxdy-spec/relay#readme)."
 
 
