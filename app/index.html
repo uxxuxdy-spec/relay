@@ -1,0 +1,11 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Relay • Перенос контекста</title><link rel="icon" href="assets/layers.svg"><link rel="stylesheet" href="style.css"><body>
+<header><div class="wrap bar"><strong><i data-i="layers"></i>Relay</strong><nav><button id="main" class="on"><i data-i="arrow-right-left"></i>Перенос</button><button id="journal"><i data-i="history"></i>История</button></nav><button id="help"><i data-i="circle-help"></i>Как работает</button></div></header>
+<main class="wrap">
+<div class="top"><div><h1>Перенос контекста</h1><p id="subtitle">Выберите два чата, чтобы продолжить работу в другом ассистенте.</p></div><button id="refresh" class="border"><i data-i="refresh-cw"></i>Обновить</button></div>
+<section id="transfer"><div class="grid"><article id="from"></article><button id="swap" class="border" title="Поменять местами"><i data-i="arrow-right-left"></i></button><article id="to"></article></div>
+<div class="tools"><button id="attach"><i data-i="paperclip"></i>Прикрепить файлы</button><button id="note"><i data-i="settings-2"></i>Инструкция</button><button id="preview"><i data-i="eye"></i>Предпросмотр</button></div>
+<div id="chips"></div><footer><div><b id="route"></b><small>Пакет сохранится в .relay проекта. В чате появится новый ход.</small></div><button id="send">Перенести контекст<i data-i="arrow-right"></i></button></footer>
+</section><section id="past" hidden></section><div id="status" role="status"></div>
+</main><dialog><div class="bar"><h2></h2><button id="close" aria-label="Закрыть"><i data-i="x"></i></button></div><div id="content"></div></dialog>
+<input id="files" type="file" multiple hidden><input id="import" type="file" accept=".md,.txt,.json,.jsonl" hidden>
+<script src="ui.js"></script></body></html>

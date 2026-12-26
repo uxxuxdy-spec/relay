@@ -1,0 +1,9 @@
+.relay/
+.relay-desktop/
+node_modules/
+node-v*/
+*.zip
+*.exe
+*.tar.gz
+.env*
+.DS_Store
