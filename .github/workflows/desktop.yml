@@ -1,0 +1,42 @@
+name: Relay desktop
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-latest, arch: arm64}
+          - {os: macos-latest, arch: x64}
+          - {os: windows-latest, arch: win}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 package-desktop.py ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relay-${{ matrix.arch }}
+          path: dist/Relay-*.zip
+          compression-level: 0
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          cp ../AI.md Relay-AI.md
+          for zip in *.zip; do unzip -tq "$zip"; done
+          sha256sum *.zip > SHA256SUMS.txt
+          gh release create v1.1.0 ./* --target "$GITHUB_SHA" --title "Relay Desktop 1.1.0" --notes "Отдельное окно Windows и macOS, поиск приложений, CLI и локальных чатов. Распакуйте архив целиком и запустите Relay.exe или Relay.app. Для переноса нужен настроенный CLI назначения. Сборки без сертификата издателя. [Инструкция](https://github.com/uxxuxdy-spec/relay#readme)."
+

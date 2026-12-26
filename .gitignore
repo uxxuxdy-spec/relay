@@ -7,3 +7,5 @@ node-v*/
 *.tar.gz
 .env*
 .DS_Store
+dist/
+wv/

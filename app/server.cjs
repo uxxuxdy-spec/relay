@@ -21,7 +21,7 @@ const server=http.createServer(async(req,res)=>{
  for await(const b of req){if((size+=b.length)>48*1024*1024)throw Error('Слишком много данных');chunks.push(b)}
  const q=JSON.parse(Buffer.concat(chunks).toString())
  if(req.url==='/list'){
- state=core.index()
+ const scan=require("./detect.cjs")();state=core.index();state.apps=await scan
  return end({...state,list:state.list.map(({f,...s})=>s),history})
  }
  const s=q.exportText?{k:q.k,id:'export',title:q.filename}:state.list.find(x=>x.key===q.from),t=state.list.find(x=>x.key===q.to)
@@ -43,8 +43,10 @@ const server=http.createServer(async(req,res)=>{
 server.listen(0,'127.0.0.1',()=>{
  origin='http://127.0.0.1:'+server.address().port
  let url=origin+'/#'+key
- if(process.argv.includes('--test'))return console.log(url)
- const win=process.platform==='win32'
- require('node:child_process').spawn(win?'rundll32.exe':'/usr/bin/open',win?['url.dll,FileProtocolHandler',url]:[url],{windowsHide:true,stdio:'ignore'}).unref()
+ console.log(url)
+ if(process.argv.includes('--desktop')){
+  process.stdin.resume()
+  process.stdin.on('end',()=>{server.close();if(!busy)process.exit()})
+ }
 })
-setInterval(()=>{if(!busy&&Date.now()-last>180000)process.exit()},30000).unref()
+if(!process.argv.includes('--desktop'))setInterval(()=>{if(!busy&&Date.now()-last>180000)process.exit()},30000).unref()
